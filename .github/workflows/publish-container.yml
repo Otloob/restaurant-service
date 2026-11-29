@@ -10,11 +10,41 @@ on:
   workflow_dispatch:
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      restaurant-db:
+        image: postgis/postgis:16-3.7-alpine
+        env:
+          POSTGRES_DB: restaurantdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5401:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d restaurantdb"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 10s
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run tests
+        run: mvn -B test
+
   container:
     uses: Otloob/.github/.github/workflows/container.yml@main
+    needs: test
     permissions:
       contents: read
       packages: write
     with:
       java-version: '21'
-      skip-tests: false
+      skip-tests: true
