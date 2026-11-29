@@ -42,8 +42,25 @@ class RestaurantRequestValidationTests {
         }
     }
 
+    @Test
+    void createRequiresExplicitCoordinates() {
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            var validator = factory.getValidator();
+            var address = new Address("Main Street", "City", null, "Country");
+
+            assertThat(validator.validate(new RestaurantRequestDto(
+                    "Restaurant", null, "restaurant@example.com", "1234567",
+                    null, 0.0, 100, address)))
+                    .anyMatch(violation -> violation.getPropertyPath().toString().equals("latitude"));
+            assertThat(validator.validate(new RestaurantRequestDto(
+                    "Restaurant", null, "restaurant@example.com", "1234567",
+                    0.0, null, 100, address)))
+                    .anyMatch(violation -> violation.getPropertyPath().toString().equals("longitude"));
+        }
+    }
+
     private static UpdateRestaurantProfileRequest profileWithPhone(String phone) {
         return new UpdateRestaurantProfileRequest("Restaurant", null, "restaurant@example.com", phone,
-                0, 0, 100, new Address("Main Street", "City", null, "Country"));
+                0.0, 0.0, 100, new Address("Main Street", "City", null, "Country"));
     }
 }

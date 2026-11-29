@@ -18,7 +18,7 @@ class MenuItemMapperTest {
         UUID categoryId = UUID.randomUUID();
         MenuCategory category = MenuCategory.builder().id(categoryId).build();
         MenuItemRequestDto request = new MenuItemRequestDto(
-                categoryId, "Latte", "Milk coffee", 4.5, "latte.jpg", false);
+                categoryId, "Latte", "Milk coffee", 4.5, "latte.jpg", false, "coffee");
 
         MenuItem item = MenuItemMapper.toEntity(request, category);
 
@@ -36,7 +36,7 @@ class MenuItemMapperTest {
         UUID categoryId = UUID.randomUUID();
         MenuCategory category = MenuCategory.builder().id(categoryId).build();
         MenuItemRequestDto request = new MenuItemRequestDto(
-                categoryId, "Latte", null, 4.5, null, null);
+                categoryId, "Latte", null, 4.5, null, null, null);
 
         MenuItem item = MenuItemMapper.toEntity(request, category);
 

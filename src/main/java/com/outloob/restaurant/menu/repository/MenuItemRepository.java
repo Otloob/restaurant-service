@@ -17,4 +17,6 @@ public interface MenuItemRepository extends JpaRepository<MenuItem, UUID> {
             UUID categoryId, UUID restaurantId, Pageable pageable);
 
     Optional<MenuItem> findByIdAndCategory_Restaurant_Id(UUID itemId, UUID restaurantId);
+
+    boolean existsByCategory_Id(UUID categoryId);
 }

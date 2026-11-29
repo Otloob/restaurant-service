@@ -28,18 +28,20 @@ public record RestaurantRequestDto(
 
         @NotBlank
         @Pattern(
-                regexp = "^\\+?[0-9\\s\\-()]{7,20}$",
+                regexp = "^(?=[+0-9\\s\\-()]*[0-9])\\+?[0-9\\s\\-()]{7,20}$",
                 message = "phoneNumber must be a valid phone number (7-20 characters, digits with optional +, spaces, dashes or parentheses)"
         )
         String phoneNumber,
 
+        @NotNull(message = "latitude is required")
         @Min(value = -90, message = "latitude must be between -90 and 90")
         @Max(value = 90, message = "latitude must be between -90 and 90")
-        double latitude,
+        Double latitude,
 
+        @NotNull(message = "longitude is required")
         @Min(value = -180, message = "longitude must be between -180 and 180")
         @Max(value = 180, message = "longitude must be between -180 and 180")
-        double longitude,
+        Double longitude,
 
         @Positive(message = "deliveryRadiusM must be greater than 0")
         int deliveryRadiusM,

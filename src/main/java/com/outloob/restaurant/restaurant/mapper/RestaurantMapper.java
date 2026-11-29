@@ -6,6 +6,7 @@ import com.outloob.restaurant.restaurant.dto.RestaurantPublicDetailsDto;
 import com.outloob.restaurant.restaurant.dto.RestaurantPublicSummaryDto;
 import com.outloob.restaurant.restaurant.dto.RestaurantRequestDto;
 import com.outloob.restaurant.restaurant.dto.RestaurantResponseDetailsDto;
+import com.outloob.restaurant.restaurant.dto.RestaurantResponseDto;
 import com.outloob.restaurant.restaurant.dto.UpdateRestaurantProfileRequest;
 import com.outloob.restaurant.restaurant.entity.OpeningHours;
 import com.outloob.restaurant.restaurant.entity.Restaurant;
@@ -104,7 +105,26 @@ public class RestaurantMapper {
         );
     }
 
-    public static List<OpeningHours> toOpeningHoursEntities(List<OpeningHoursDto> openingHours) {
+    public static RestaurantResponseDto toRestaurantResponseDto(RestaurantResponseDetailsDto details) {
+        if (details == null) {
+            return null;
+        }
+        return new RestaurantResponseDto(
+                details.id(),
+                details.name(),
+                details.description(),
+                details.latitude(),
+                details.longitude(),
+                details.deliveryRadiusM(),
+                details.rating(),
+                details.ratingCount(),
+                details.address(),
+                details.openingHours()
+        );
+    }
+
+    public static List<OpeningHours> toOpeningHoursEntities(List<OpeningHoursDto> openingHours,
+                                                             Restaurant restaurant) {
         if (openingHours == null) {
             return List.of();
         }
@@ -112,12 +132,14 @@ public class RestaurantMapper {
         return openingHours.stream()
                 .sorted(Comparator.comparingInt(OpeningHoursDto::dayOfWeek)
                         .thenComparing(OpeningHoursDto::opensAt))
-                .map(RestaurantMapper::toOpeningHoursEntity)
+                .map(dto -> toOpeningHoursEntity(dto, restaurant))
                 .toList();
     }
 
-    private static OpeningHours toOpeningHoursEntity(OpeningHoursDto openingHours) {
+    private static OpeningHours toOpeningHoursEntity(OpeningHoursDto openingHours, Restaurant restaurant) {
         OpeningHours entity = new OpeningHours();
+        // Both sides of the bidirectional association must be set: the FK lives on OpeningHours.
+        entity.setRestaurant(restaurant);
         entity.setDayOfWeek(openingHours.dayOfWeek());
         entity.setOpensAt(openingHours.opensAt());
         entity.setClosesAt(openingHours.closesAt());

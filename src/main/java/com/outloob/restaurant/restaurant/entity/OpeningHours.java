@@ -13,7 +13,12 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "opening_hours")
+@Table(
+        name = "opening_hours",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_opening_hours_restaurant_slot",
+                columnNames = {"restaurant_id", "day_of_week", "opens_at", "closes_at"})
+)
 public class OpeningHours {
 
     @Id

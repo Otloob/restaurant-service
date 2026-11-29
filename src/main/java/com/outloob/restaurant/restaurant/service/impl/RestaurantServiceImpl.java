@@ -7,7 +7,6 @@ import com.outloob.restaurant.restaurant.dto.RestaurantRequestDto;
 import com.outloob.restaurant.restaurant.dto.RestaurantResponseDetailsDto;
 import com.outloob.restaurant.restaurant.dto.UpdateOpeningHoursRequest;
 import com.outloob.restaurant.restaurant.dto.UpdateRestaurantProfileRequest;
-import com.outloob.restaurant.restaurant.entity.OpeningHours;
 import com.outloob.restaurant.restaurant.entity.Restaurant;
 import com.outloob.restaurant.restaurant.enums.RestaurantStatus;
 import com.outloob.restaurant.restaurant.mapper.RestaurantMapper;
@@ -109,7 +108,7 @@ public class RestaurantServiceImpl implements RestaurantService {
         validateOpeningHours(openingHours);
 
         restaurant.getOpeningHours().clear();
-        restaurant.getOpeningHours().addAll(RestaurantMapper.toOpeningHoursEntities(openingHours));
+        restaurant.getOpeningHours().addAll(RestaurantMapper.toOpeningHoursEntities(openingHours, restaurant));
 
         Restaurant savedRestaurant = restaurantRepository.save(restaurant);
 
@@ -123,6 +122,10 @@ public class RestaurantServiceImpl implements RestaurantService {
 
         Set<String> seen = new HashSet<>();
         for (OpeningHoursDto hours : openingHours) {
+            if (hours == null) {
+                throw new InvalidRequestException("Opening hours entries cannot be null.");
+            }
+
             if (hours.dayOfWeek() < 1 || hours.dayOfWeek() > 7) {
                 throw new InvalidRequestException(
                         "dayOfWeek must be between 1 (Monday) and 7 (Sunday).");

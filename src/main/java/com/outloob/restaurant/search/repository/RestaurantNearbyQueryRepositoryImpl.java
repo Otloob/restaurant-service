@@ -25,18 +25,18 @@ public class RestaurantNearbyQueryRepositoryImpl implements RestaurantNearbyQuer
                     ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography,
                     :radiusMeters
               )
-              AND (:restaurantName = '' OR LOWER(r.name) LIKE LOWER(CONCAT('%', :restaurantName, '%')))
+              AND (:restaurantName = '' OR LOWER(r.name) LIKE LOWER(CONCAT('%', :restaurantName, '%')) ESCAPE '!')
               AND (:categoryName = '' OR EXISTS (
                     SELECT 1 FROM menu_category c
                     WHERE c.restaurant_id = r.id
-                      AND LOWER(c.name) LIKE LOWER(CONCAT('%', :categoryName, '%'))
+                      AND LOWER(c.name) LIKE LOWER(CONCAT('%', :categoryName, '%')) ESCAPE '!'
               ))
               AND ((:dishName = '' AND :tag = '') OR EXISTS (
                     SELECT 1 FROM menu_category c
                     JOIN menu_item i ON i.category_id = c.id
                     WHERE c.restaurant_id = r.id
-                      AND (:dishName = '' OR LOWER(i.name) LIKE LOWER(CONCAT('%', :dishName, '%')))
-                      AND (:tag = '' OR LOWER(i.tag) LIKE LOWER(CONCAT('%', :tag, '%')))
+                      AND (:dishName = '' OR LOWER(i.name) LIKE LOWER(CONCAT('%', :dishName, '%')) ESCAPE '!')
+                      AND (:tag = '' OR LOWER(i.tag) LIKE LOWER(CONCAT('%', :tag, '%')) ESCAPE '!')
               ))
             """;
 

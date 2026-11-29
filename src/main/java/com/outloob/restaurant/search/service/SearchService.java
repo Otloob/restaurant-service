@@ -13,12 +13,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class SearchService {
 
     private final RestaurantRepository restaurantRepository;
@@ -28,17 +30,18 @@ public class SearchService {
             double latitude, double longitude, double radiusKm, String restaurantName,
             String category, String dish, String tag, int page, int limit) {
         if (!isValidCoordinate(latitude, longitude) || !Double.isFinite(radiusKm)
-                || radiusKm <= 0 || page < 1 || limit < 1 || limit > 100) {
+                || radiusKm <= 0 || page < 0 || limit < 1 || limit > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Coordinates must be valid, radiusKm must be positive, page must be at least 1, and limit must be between 1 and 100");
+                    "Coordinates must be valid, radiusKm must be positive, page must be >= 0, and limit must be between 1 and 100");
         }
 
         Page<Restaurant> nearby = nearbyQueryRepository.findNearby(
                 RestaurantStatus.ACTIVE.name(), latitude, longitude, radiusKm * 1000,
                 normalizeFilter(restaurantName), normalizeFilter(category),
-                normalizeFilter(dish), normalizeFilter(tag), PageRequest.of(page - 1, limit));
+                normalizeFilter(dish), normalizeFilter(tag), PageRequest.of(page, limit));
         List<RestaurantResponseDto> content = nearby.getContent().stream()
-                .map(RestaurantMapper::toRestaurantDetialsResponseDto)
+                .map(RestaurantMapper::toRestaurantDetailsResponseDto)
+                .map(RestaurantMapper::toRestaurantResponseDto)
                 .toList();
         return new ApiResponse.PagedData<>(
                 content,
@@ -55,9 +58,10 @@ public class SearchService {
                 normalizeFilter(category),
                 normalizeFilter(dish),
                 normalizeFilter(tag),
-                PageRequest.of(page - 1, limit, Sort.by("id")));
+                PageRequest.of(page, limit, Sort.by("id")));
         List<RestaurantResponseDto> content = results.getContent().stream()
-                .map(RestaurantMapper::toRestaurantDetialsResponseDto)
+                .map(RestaurantMapper::toRestaurantDetailsResponseDto)
+                .map(RestaurantMapper::toRestaurantResponseDto)
                 .toList();
         return new ApiResponse.PagedData<>(
                 content,
@@ -66,7 +70,15 @@ public class SearchService {
     }
 
     private String normalizeFilter(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        // Escape LIKE wildcards so user input is matched literally. '!' is used as the escape
+        // character in both the JPQL and native queries.
+        return value.trim()
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
     }
 
     private boolean isValidCoordinate(double latitude, double longitude) {
@@ -76,9 +88,9 @@ public class SearchService {
     }
 
     private void validatePagination(int page, int limit) {
-        if (page < 1 || limit < 1 || limit > 100) {
+        if (page < 0 || limit < 1 || limit > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Page must be at least 1 and limit must be between 1 and 100");
+                    "Page must be >= 0 and limit must be between 1 and 100");
         }
     }
 

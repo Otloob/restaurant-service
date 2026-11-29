@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(WebConfig.class)
 class MenuControllerTest {
 
-    private static final String API_VERSION = "application/vnd.jobra+json;v=1.0";
+    private static final String API_VERSION = "application/vnd.otloob+json;v=1.0";
 
     @Autowired
     private MockMvc mockMvc;
@@ -55,10 +55,10 @@ class MenuControllerTest {
         UUID restaurantId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
         when(menuCategoryService.createCategory(restaurantId,
-                new MenuCategoryRequestDto("Drinks", "Cold drinks")))
+                new MenuCategoryRequestDto("Drinks", "Cold drinks"), null))
                 .thenReturn(new MenuCategoryResponseDto(categoryId, "Drinks", "Cold drinks"));
 
-        mockMvc.perform(post("/api/merchant/restaurants/{id}/categories", restaurantId)
+        mockMvc.perform(post("/api/merchants/restaurants/{id}/categories", restaurantId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(API_VERSION)
                         .content("{\"name\":\"Drinks\",\"description\":\"Cold drinks\"}"))
@@ -70,12 +70,12 @@ class MenuControllerTest {
     @Test
     void listsCategoriesForRestaurant() throws Exception {
         UUID restaurantId = UUID.randomUUID();
-        when(menuCategoryService.getCategories(restaurantId, 0, 20)).thenReturn(
+        when(menuCategoryService.getCategories(restaurantId, 0, 20, null)).thenReturn(
                 new ApiResponse.PagedData<>(List.of(
                         new MenuCategoryResponseDto(UUID.randomUUID(), "Drinks", "Cold drinks")),
                         new ApiResponse.PageMetadata(0, 20, 1, 1, true)));
 
-        mockMvc.perform(get("/api/merchant/restaurants/{id}/categories", restaurantId)
+        mockMvc.perform(get("/api/merchants/restaurants/{id}/categories", restaurantId)
                         .accept(API_VERSION))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].name").value("Drinks"));
@@ -85,10 +85,10 @@ class MenuControllerTest {
     void getsCategoryById() throws Exception {
         UUID restaurantId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
-        when(menuCategoryService.getCategory(restaurantId, categoryId))
+        when(menuCategoryService.getCategory(restaurantId, categoryId, null))
                 .thenReturn(new MenuCategoryResponseDto(categoryId, "Drinks", "Cold drinks"));
 
-        mockMvc.perform(get("/api/merchant/restaurants/{id}/categories/{categoryId}",
+        mockMvc.perform(get("/api/merchants/restaurants/{id}/categories/{categoryId}",
                         restaurantId, categoryId).accept(API_VERSION))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(categoryId.toString()));
@@ -99,10 +99,10 @@ class MenuControllerTest {
         UUID restaurantId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
         when(menuCategoryService.updateCategory(restaurantId, categoryId,
-                new MenuCategoryRequestDto("Hot Drinks", "Coffee and tea")))
+                new MenuCategoryRequestDto("Hot Drinks", "Coffee and tea"), null))
                 .thenReturn(new MenuCategoryResponseDto(categoryId, "Hot Drinks", "Coffee and tea"));
 
-        mockMvc.perform(put("/api/merchant/restaurants/{id}/categories/{categoryId}",
+        mockMvc.perform(put("/api/merchants/restaurants/{id}/categories/{categoryId}",
                         restaurantId, categoryId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(API_VERSION)
@@ -116,12 +116,12 @@ class MenuControllerTest {
         UUID restaurantId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
 
-        mockMvc.perform(delete("/api/merchant/restaurants/{id}/categories/{categoryId}",
+        mockMvc.perform(delete("/api/merchants/restaurants/{id}/categories/{categoryId}",
                         restaurantId, categoryId).accept(API_VERSION))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        verify(menuCategoryService).deleteCategory(restaurantId, categoryId);
+        verify(menuCategoryService).deleteCategory(restaurantId, categoryId, null);
     }
 
     @Test
@@ -129,10 +129,21 @@ class MenuControllerTest {
         UUID restaurantId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu category not found"))
-                .when(menuCategoryService).deleteCategory(restaurantId, categoryId);
+                .when(menuCategoryService).deleteCategory(restaurantId, categoryId, null);
 
-        mockMvc.perform(delete("/api/merchant/restaurants/{id}/categories/{categoryId}",
+        mockMvc.perform(delete("/api/merchants/restaurants/{id}/categories/{categoryId}",
                         restaurantId, categoryId).accept(API_VERSION))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rejectsCategoryWithBlankName() throws Exception {
+        UUID restaurantId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/merchants/restaurants/{id}/categories", restaurantId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(API_VERSION)
+                        .content("{\"name\":\"  \",\"description\":\"Cold drinks\"}"))
+                .andExpect(status().isBadRequest());
     }
 }

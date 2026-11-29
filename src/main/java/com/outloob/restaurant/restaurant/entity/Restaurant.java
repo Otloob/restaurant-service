@@ -5,6 +5,7 @@ import com.outloob.restaurant.common.BaseEntity;
 import com.outloob.restaurant.restaurant.enums.RestaurantStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +54,7 @@ public class Restaurant extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     @Builder.Default
-    private RestaurantStatus status = RestaurantStatus.ACTIVE;
+    private RestaurantStatus status = RestaurantStatus.PENDING_APPROVAL;
 
     @Column(name = "latitude", nullable = false)
     private double latitude;
@@ -67,7 +68,7 @@ public class Restaurant extends BaseEntity {
 
     @Column(name = "rating", nullable = false)
     @Builder.Default
-    private double rating = 5.0;
+    private double rating = 0.0;
 
     @Column(name = "rating_count", nullable = false)
     @Builder.Default
@@ -78,6 +79,7 @@ public class Restaurant extends BaseEntity {
 
     @OneToMany(mappedBy = "restaurant", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("dayOfWeek ASC, opensAt ASC")
+    @BatchSize(size = 50)
     @Builder.Default
     private List<OpeningHours> openingHours = new ArrayList<>();
 

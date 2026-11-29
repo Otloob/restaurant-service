@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(WebConfig.class)
 class MenuItemControllerTest {
 
-    private static final String API_VERSION = "application/vnd.jobra+json;v=1.0";
+    private static final String API_VERSION = "application/vnd.otloob+json;v=1.0";
 
     @Autowired
     private MockMvc mockMvc;
@@ -57,11 +57,11 @@ class MenuItemControllerTest {
         UUID itemId = UUID.randomUUID();
         when(menuItemService.createItem(restaurantId,
                 new MenuItemRequestDto(categoryId, "Latte", "Milk coffee", 4.5,
-                        "https://example.com/latte.jpg", true)))
+                        "https://example.com/latte.jpg", true, "coffee"), null))
                 .thenReturn(new MenuItemResponseDto(itemId, categoryId, "Latte", "Milk coffee", 4.5,
-                        "https://example.com/latte.jpg", true));
+                        "https://example.com/latte.jpg", true, "coffee"));
 
-        mockMvc.perform(post("/api/merchant/restaurants/{id}/items", restaurantId)
+        mockMvc.perform(post("/api/merchants/restaurants/{id}/items", restaurantId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(API_VERSION)
                         .content(itemJson(categoryId, "Latte", "Milk coffee", 4.5,
@@ -76,13 +76,13 @@ class MenuItemControllerTest {
     void listsItemsForRestaurant() throws Exception {
         UUID restaurantId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
-        when(menuItemService.getItems(restaurantId, null, 0, 20)).thenReturn(
+        when(menuItemService.getItems(restaurantId, null, 0, 20, null)).thenReturn(
                 new ApiResponse.PagedData<>(List.of(
                         new MenuItemResponseDto(UUID.randomUUID(), categoryId, "Latte", "Milk coffee", 4.5,
-                                null, true)),
+                                null, true, "coffee")),
                         new ApiResponse.PageMetadata(0, 20, 1, 1, true)));
 
-        mockMvc.perform(get("/api/merchant/restaurants/{id}/items", restaurantId)
+        mockMvc.perform(get("/api/merchants/restaurants/{id}/items", restaurantId)
                         .accept(API_VERSION))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].name").value("Latte"));
@@ -93,11 +93,11 @@ class MenuItemControllerTest {
         UUID restaurantId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
         UUID itemId = UUID.randomUUID();
-        when(menuItemService.getItem(restaurantId, itemId))
+        when(menuItemService.getItem(restaurantId, itemId, null))
                 .thenReturn(new MenuItemResponseDto(itemId, categoryId, "Latte", "Milk coffee", 4.5,
-                        null, true));
+                        null, true, "coffee"));
 
-        mockMvc.perform(get("/api/merchant/restaurants/{id}/items/{itemId}", restaurantId, itemId)
+        mockMvc.perform(get("/api/merchants/restaurants/{id}/items/{itemId}", restaurantId, itemId)
                         .accept(API_VERSION))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(itemId.toString()));
@@ -110,11 +110,11 @@ class MenuItemControllerTest {
         UUID itemId = UUID.randomUUID();
         when(menuItemService.updateItem(restaurantId, itemId,
                 new MenuItemRequestDto(categoryId, "Iced Latte", "Cold milk coffee", 5.0,
-                        null, true)))
+                        null, true, "coffee"), null))
                 .thenReturn(new MenuItemResponseDto(itemId, categoryId, "Iced Latte", "Cold milk coffee", 5.0,
-                        null, true));
+                        null, true, "coffee"));
 
-        mockMvc.perform(put("/api/merchant/restaurants/{id}/items/{itemId}", restaurantId, itemId)
+        mockMvc.perform(put("/api/merchants/restaurants/{id}/items/{itemId}", restaurantId, itemId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(API_VERSION)
                         .content(itemJson(categoryId, "Iced Latte", "Cold milk coffee", 5.0, null, true)))
@@ -128,12 +128,12 @@ class MenuItemControllerTest {
         UUID restaurantId = UUID.randomUUID();
         UUID itemId = UUID.randomUUID();
 
-        mockMvc.perform(delete("/api/merchant/restaurants/{id}/items/{itemId}", restaurantId, itemId)
+        mockMvc.perform(delete("/api/merchants/restaurants/{id}/items/{itemId}", restaurantId, itemId)
                         .accept(API_VERSION))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        verify(menuItemService).deleteItem(restaurantId, itemId);
+        verify(menuItemService).deleteItem(restaurantId, itemId, null);
     }
 
     @Test
@@ -141,11 +141,23 @@ class MenuItemControllerTest {
         UUID restaurantId = UUID.randomUUID();
         UUID itemId = UUID.randomUUID();
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"))
-                .when(menuItemService).deleteItem(restaurantId, itemId);
+                .when(menuItemService).deleteItem(restaurantId, itemId, null);
 
-        mockMvc.perform(delete("/api/merchant/restaurants/{id}/items/{itemId}", restaurantId, itemId)
+        mockMvc.perform(delete("/api/merchants/restaurants/{id}/items/{itemId}", restaurantId, itemId)
                         .accept(API_VERSION))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rejectsItemWithMissingPrice() throws Exception {
+        UUID restaurantId = UUID.randomUUID();
+        UUID categoryId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/merchants/restaurants/{id}/items", restaurantId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(API_VERSION)
+                        .content("{\"categoryId\":\"" + categoryId + "\",\"name\":\"Latte\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     private String itemJson(UUID categoryId, String name, String description, double price,
@@ -153,6 +165,7 @@ class MenuItemControllerTest {
         String imageValue = imageUrl == null ? "null" : "\"" + imageUrl + "\"";
         return "{\"categoryId\":\"" + categoryId + "\",\"name\":\"" + name
                 + "\",\"description\":\"" + description + "\",\"price\":" + price
-                + ",\"imageUrl\":" + imageValue + ",\"available\":" + available + "}";
+                + ",\"imageUrl\":" + imageValue + ",\"available\":" + available
+                + ",\"tag\":\"coffee\"}";
     }
 }

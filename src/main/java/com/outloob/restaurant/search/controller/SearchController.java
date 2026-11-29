@@ -17,13 +17,13 @@ import static com.outloob.restaurant.common.util.RequestValueUtils.requestDouble
 import static com.outloob.restaurant.common.util.RequestValueUtils.requestInt;
 
 @RestController
-@RequestMapping("/v1/restaurants")
+@RequestMapping("/restaurants")
 @RequiredArgsConstructor
 public class SearchController {
 
     private final SearchService searchService;
 
-    @GetMapping("/nearby")
+    @GetMapping(value = "/nearby", version = "1.0")
     public ResponseEntity<ApiResponse<ApiResponse.PagedData<RestaurantResponseDto>>> findNearbyRestaurants(
             @RequestParam Map<String, String> requestParams) {
         ApiResponse.PagedData<RestaurantResponseDto> results =
@@ -31,18 +31,18 @@ public class SearchController {
                         requestDouble(requestParams, "latitude"), requestDouble(requestParams, "longitude"),
                         requestDouble(requestParams, "radiusKm", 5), optionalParam(requestParams, "restaurantName"),
                         optionalParam(requestParams, "category"), optionalParam(requestParams, "dish"),
-                        optionalParam(requestParams, "tag"), requestInt(requestParams, "page", 1),
+                        optionalParam(requestParams, "tag"), requestInt(requestParams, "page", 0),
                         requestInt(requestParams, "limit", 20));
         return ResponseEntity.ok(ApiResponse.success(results, "Nearby restaurants found"));
     }
 
-    @GetMapping("/search")
+    @GetMapping(value = "/search", version = "1.0")
     public ResponseEntity<ApiResponse<ApiResponse.PagedData<RestaurantResponseDto>>> searchRestaurants(
             @RequestParam Map<String, String> requestParams) {
         ApiResponse.PagedData<RestaurantResponseDto> results =
                 searchService.searchRestaurants(optionalParam(requestParams, "restaurantName"),
                         optionalParam(requestParams, "category"), optionalParam(requestParams, "dish"),
-                        optionalParam(requestParams, "tag"), requestInt(requestParams, "page", 1),
+                        optionalParam(requestParams, "tag"), requestInt(requestParams, "page", 0),
                         requestInt(requestParams, "limit", 20));
         return ResponseEntity.ok(ApiResponse.success(results, "Restaurants found"));
     }

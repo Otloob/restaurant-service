@@ -30,14 +30,15 @@ public class MenuItem extends BaseEntity {
     @Column(name="description")
     private String description;
 
-    @Column(name ="price")
+    @Column(name = "price", nullable = false)
     private Double price;
 
     @Column(name = "image_url")
     private String imageUrl;
 
-    @Column(name="available")
-    private Boolean available;
+    @Column(name = "available", nullable = false)
+    @Builder.Default
+    private Boolean available = true;
 
     @Column(name="tag")
     private String tag;

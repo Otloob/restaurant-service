@@ -1,0 +1,15 @@
+spring:
+  # Tests run against the PostgreSQL/PostGIS instance defined in docker-compose.yml.
+  # Start it with `docker compose up -d` before running the full test suite.
+  docker:
+    compose:
+      enabled: false
+
+  datasource:
+    url: ${TEST_DATABASE_URL:jdbc:postgresql://localhost:5401/restaurantdb}
+    username: ${TEST_DATABASE_USERNAME:postgres}
+    password: ${TEST_DATABASE_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      ddl-auto: none

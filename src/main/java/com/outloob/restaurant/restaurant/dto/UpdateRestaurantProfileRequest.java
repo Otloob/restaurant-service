@@ -33,13 +33,15 @@ public record UpdateRestaurantProfileRequest(
         )
         String phoneNumber,
 
+        @NotNull(message = "latitude is required")
         @Min(value = -90, message = "latitude must be between -90 and 90")
         @Max(value = 90, message = "latitude must be between -90 and 90")
-        double latitude,
+        Double latitude,
 
+        @NotNull(message = "longitude is required")
         @Min(value = -180, message = "longitude must be between -180 and 180")
         @Max(value = 180, message = "longitude must be between -180 and 180")
-        double longitude,
+        Double longitude,
 
         @Positive(message = "deliveryRadiusM must be greater than 0")
         int deliveryRadiusM,
