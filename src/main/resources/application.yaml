@@ -7,7 +7,21 @@ spring:
 
   docker:
     compose:
-      enabled: true
-      lifecycle-management: start_and_stop
-      file:
-        - docker-compose.yml
+      enabled: false
+
+  datasource:
+    url: jdbc:postgresql://localhost:5401/restaurantdb
+    username: postgres
+    password: postgres
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha

@@ -11,13 +11,18 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void configureApiVersioning(ApiVersionConfigurer configurer) {
-        configurer.useMediaTypeParameter(MediaType.parseMediaType("application/vnd.otloob+json") , "v")
-                .addSupportedVersions("1.0").setDefaultVersion("1.0");
+        configurer.useMediaTypeParameter(MediaType.parseMediaType("application/vnd.otloob+json"), "v")
+                .addSupportedVersions("1.0")
+                .setDefaultVersion("1.0");
     }
 
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
-        configurer.addPathPrefix("/api" , x -> true);
+        configurer.addPathPrefix("/api", controllerClass -> {
+            String packageName = controllerClass.getPackageName();
+            return !packageName.startsWith("org.springdoc")
+                    && !packageName.startsWith("org.springframework.boot");
+        });
     }
 
 }
