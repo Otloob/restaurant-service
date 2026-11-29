@@ -1,0 +1,17 @@
+name: Publish restaurant-service container
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  container:
+    uses: Otloob/.github/workflows/container.yml@main
+    with:
+      java-version: '21'
+      skip-tests: false
